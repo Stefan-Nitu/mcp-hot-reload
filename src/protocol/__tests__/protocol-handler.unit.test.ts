@@ -360,6 +360,27 @@ describe('ProtocolHandler', () => {
       expect(serverData[1]).toContain('"method":"tools/list"');
     });
 
+    it('should forward requests that name their protocol version without waiting for initialize', () => {
+      // From MCP 2026-07-28 on, a client sends no initialize
+
+      // Arrange
+      const serverData: string[] = [];
+      serverIn.on('data', chunk => serverData.push(chunk.toString()));
+      handler.connectServer(serverConnection);
+
+      // Act
+      const message = JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/list',
+        params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28' } }
+      }) + '\n';
+      clientIn.write(message);
+
+      // Assert
+      expect(serverData).toEqual([message]);
+    });
+
     it('should handle notifications differently based on session state', () => {
       // NEW TEST: Notifications can be dropped if not initialized
       // WHY: Notifications are fire-and-forget, less critical

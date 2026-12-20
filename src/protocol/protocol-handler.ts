@@ -86,7 +86,7 @@ export class ProtocolHandler {
     } else if ((!this.serverConnection || !this.serverConnection.isAlive()) && message.method !== 'initialize') {
       // No server - queue non-initialize messages (initialize is stored separately for replay)
       this.queueWithPriority(message);
-    } else if (!this.session.initialized && message.method && message.method !== 'initialize') {
+    } else if (!this.session.initialized && message.method && message.method !== 'initialize' && !this.isSessionless(message)) {
       // Queue non-initialize messages until initialized
       this.queueWithPriority(message);
     } else if (this.serverConnection && this.serverConnection.isAlive()) {
@@ -94,6 +94,14 @@ export class ProtocolHandler {
       this.forwardToServer(message);
     }
     // If no server and it's initialize, do nothing (already stored in session)
+  }
+
+  /**
+   * From MCP 2026-07-28 on, a client never sends initialize: every request
+   * names its protocol version instead, so there is no handshake to wait for.
+   */
+  private isSessionless(message: ParsedMessage): boolean {
+    return message.params?._meta?.['io.modelcontextprotocol/protocolVersion'] !== undefined;
   }
 
   private updateSessionStateFromClient(message: ParsedMessage): void {
