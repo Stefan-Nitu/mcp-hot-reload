@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write  # Required for creating and pushing tags
+  id-token: write  # Required for npm trusted publishing
 
 jobs:
   deploy:
@@ -25,7 +26,7 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '18.x'
+        node-version: '22.x'
         registry-url: 'https://registry.npmjs.org'
 
     - name: Install dependencies
@@ -49,14 +50,15 @@ jobs:
           echo "✅ Version unchanged ($LOCAL_VERSION)"
         fi
 
-    - name: Publish to npm
+    # The trusted publisher on npmjs.com may only stage a release: a maintainer
+    # approves it there, with 2FA, before it goes live
+    - name: Stage for npm
       if: steps.version.outputs.changed == 'true'
       run: |
-        echo "Publishing version ${{ steps.version.outputs.local }} to npm..."
-        npm publish
-        echo "✅ Successfully published to https://www.npmjs.com/package/mcp-hot-reload"
-      env:
-        NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        npm install -g npm@latest  # npm stage needs 11.15 or later
+        echo "Staging version ${{ steps.version.outputs.local }}..."
+        npm stage publish
+        echo "✅ Staged. Approve it under Staged Packages on npmjs.com to publish it"
 
     - name: Create git tag
       if: steps.version.outputs.changed == 'true'
